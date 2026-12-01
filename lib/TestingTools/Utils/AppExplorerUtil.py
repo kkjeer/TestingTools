@@ -136,6 +136,7 @@ class AppExplorerUtil:
   # This helper method returns a set of objects extracted from the final job state of the given KBParallel result.
   # It takes care of error checking for each result so callers can access the objects directly.
   def extractResults(self, kbparallel_result):
+    logging.info(f'extracting results from kbparallel results: {pformat(kbparallel_result)}')
     if kbparallel_result is None:
       return None
     if kbparallel_result['results'] is None:
