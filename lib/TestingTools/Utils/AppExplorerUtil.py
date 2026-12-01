@@ -84,13 +84,15 @@ class AppExplorerUtil:
     empty = {'fba_ref': '', 'objective': ''}
     if r is None or ('is_error' in r and r['is_error']):
       return empty
+    logging.info(f'getting fba information from extracted result: {pformat(r)}')
     # COBRApy-based FBA: get fba_ref and objective by reading the report file by name
     if 'report_name' in r and r['report_name'].startswith('COBRApy') and 'obj' in r and 'workspace_name' in r:
       output_name = r['obj']
+      logging.info(f'cobrapy result: reading file name {output_name}')
       output_file = file_util.readFileByName(output_name, r['workspace_name'])
       if output_file is None or 'data' not in output_file or output_file['data'] is None or output_file['data'][0] is None:
         return empty
-      # logging.info(f'read cobrapy result file: {pformat(output_file)}')
+      logging.info(f'read cobrapy result file: {pformat(output_file)}')
       fba_ref = ''
       objective = ''
       data = output_file['data'][0]
@@ -100,6 +102,7 @@ class AppExplorerUtil:
       if 'data' in data and data['data'] is not None and 'objectiveValue' in data['data']:
         logging.info(f'cobrapy data: {pformat(data["data"])}')
         objective = str(data['data']['objectiveValue'])
+      logging.info(f'cobrapy: got fba_ref {fba_ref} and objective {objective} from file {output_name}')
       return {'fba_ref': fba_ref, 'objective': objective}
     # Legacy FBA: get fba_ref and objective from the given result object
     elif 'new_fba_ref' in r and 'objective' in r:
