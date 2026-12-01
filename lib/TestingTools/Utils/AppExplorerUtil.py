@@ -87,7 +87,9 @@ class AppExplorerUtil:
     logging.info(f'getting fba information from extracted result: {pformat(r)}')
     # COBRApy-based FBA: get fba_ref and objective by reading the report file by name
     if 'report_name' in r and r['report_name'].startswith('COBRApy') and 'obj' in r and 'workspace_name' in r:
-      output_name = r['obj']
+      output_name = r.get('obj', '')
+      if output_name == '':
+        return empty
       logging.info(f'cobrapy result: reading file name {output_name}')
       output_file = file_util.readFileByName(output_name, r['workspace_name'])
       if output_file is None or 'data' not in output_file or output_file['data'] is None or output_file['data'][0] is None:
@@ -111,14 +113,14 @@ class AppExplorerUtil:
   
   # This method returns the set of refs to each of a set of output objects created by a KBParallel run of run_flux_balance_analysis (or run_fba_pipeline) tasks.
   def getFBARefs(self, kbparallel_result, file_util):
+    if kbparallel_result.get('results') is None:
+      return []
     extracted_results = self.extractResults(kbparallel_result)
     logging.info(f'getFBARefs: extracted results: {extracted_results}')
-    if kbparallel_result['results'] is None:
-      return []
     fba_refs = []
     for r in extracted_results:
       info = self.getFBAInformationFromExtractedResult(r, file_util)
-      fba_refs.append(info['fba_ref'])
+      fba_refs.append(info.get('fba_ref'))
     return fba_refs
   
   # This method returns the set of refs to each of a set of media files created by a KBParallel run of edit_media tasks.
@@ -127,10 +129,10 @@ class AppExplorerUtil:
     logging.info(f'getMediaRefs: extracted results: {extracted_results}')
     media_refs = []
     for r in extracted_results:
-      if r is None or 'new_media_ref' not in r or r['new_media_ref'] is None:
+      if r is None or r.get('new_media_ref') is None:
         media_refs.append('')
         continue
-      media_refs.append(r['new_media_ref'])
+      media_refs.append(r.get('new_media_ref'))
     return media_refs
   
   # This helper method returns a set of objects extracted from the final job state of the given KBParallel result.
@@ -142,18 +144,18 @@ class AppExplorerUtil:
     if kbparallel_result.get('results') is None:
       return None
     results = []
-    for r in kbparallel_result.get('results', None):
+    for r in kbparallel_result.get('results'):
       if r is None:
         results.append(None)
         continue
-      if r.get('is_error', default=False):
+      if r.get('is_error', False):
         results.append(None)
         continue
       final_job_state = r.get('final_job_state')
       if final_job_state is None:
         results.append(None)
         continue
-      result = final_job_state.get('result', default=[])
+      result = final_job_state.get('result', [])
       if result is None or len(result) < 1:
         results.append(None)
         continue
