@@ -139,11 +139,23 @@ class AppExplorerUtil:
     logging.info(f'extracting results from kbparallel results: {pformat(kbparallel_result)}')
     if kbparallel_result is None:
       return None
-    if kbparallel_result['results'] is None:
+    if kbparallel_result.get('results') is None:
       return None
     results = []
-    for r in kbparallel_result['results']:
-      if r is None or r['is_error'] or r['final_job_state'] is None or r['final_job_state']['result'] is None or r['final_job_state']['result'][0] is None:
+    for r in kbparallel_result.get('results', None):
+      if r is None:
         results.append(None)
-      results.append(r['final_job_state']['result'][0])
+        continue
+      if r.get('is_error', default=False):
+        results.append(None)
+        continue
+      final_job_state = r.get('final_job_state')
+      if final_job_state is None:
+        results.append(None)
+        continue
+      result = final_job_state.get('result', default=[])
+      if result is None or len(result) < 1:
+        results.append(None)
+        continue
+      results.append(result[0])
     return results
